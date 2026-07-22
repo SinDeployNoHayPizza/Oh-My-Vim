@@ -1,31 +1,31 @@
 ---@class OhMyVimDashboard
 --- Dashboard with logo, keyboard shortcuts, recent files, and status info.
 --- Provides a landing screen when no file is opened.
-local path = require("ohmyvim.utils.path")
 
 local M = {}
 
---- oh-my-vim ASCII logo — clean, modern, and readable at any font size.
+--- oh-my-vim ASCII logo — plain ASCII, works on any terminal.
 local logo = {
-  "                                                       ",
-  "  ░██████╗░██╗██╗░░░░░██╗░░░██╗███████╗██████╗░      ",
-  "  ██╔════╝░██║██║░░░░░╚██╗░██╔╝██╔════╝██╔══██╗      ",
-  "  ██║░░██╗░██║██║░░░░░░╚████╔╝░█████╗░░██████╔╝      ",
-  "  ██║░░╚██╗██║██║░░░░░░░╚██╔╝░░██╔══╝░░██╔══██╗      ",
-  "  ╚██████╔╝██║███████╗░░░██║░░░███████╗██║░░██║      ",
-  "  ░╚═════╝░╚═╝╚══════╝░░░╚═╝░░░╚══════╝╚═╝░░╚═╝      ",
-  "                                                       ",
+  "",
+  "     _   _                  __  __  ____  ",
+  "    | | | |  ___   _   _   |  \\/  ||  _ \\ ",
+  "    | |_| | / _ \\ | | | |  | |\\/| || | | |",
+  "    |  _  || (_) || |_| |  | |  | || |_| |",
+  "    |_| |_| \\___/  \\__,_|  |_|  |_||____/ ",
+  "",
+  "    A Neovim distribution for Windows     ",
+  "",
 }
 
 --- Keyboard shortcut definitions.
 local shortcuts = {
-  { key = "f", label = "Find File",       icon = "", action = "Telescope find_files" },
-  { key = "r", label = "Recent Files",     icon = "", action = "Telescope oldfiles" },
-  { key = "n", label = "New File",         icon = "", action = "enew" },
-  { key = "t", label = "Themes",           icon = "", action = "OhMyVim themes" },
-  { key = "s", label = "Session Restore",  icon = "", action = "lua require('ohmyvim.startup.sessions').open_picker()" },
-  { key = "c", label = "Configurator",     icon = "", action = "OhMyVim" },
-  { key = "p", label = "Plugin Manager",   icon = "", action = "Lazy" },
+  { key = "f", label = "Find File",       action = "Telescope find_files" },
+  { key = "r", label = "Recent Files",     action = "Telescope oldfiles" },
+  { key = "n", label = "New File",         action = "enew" },
+  { key = "t", label = "Themes",           action = "OhMyVim themes" },
+  { key = "s", label = "Session Restore",  action = "lua require('ohmyvim.startup.sessions').open_picker()" },
+  { key = "c", label = "Configurator",     action = "OhMyVim" },
+  { key = "p", label = "Plugin Manager",   action = "Lazy" },
 }
 
 --- Get the version string.
@@ -71,6 +71,15 @@ local function get_theme_status()
   return state.get_active_theme() or "tokyonight"
 end
 
+--- Safe command execution — wraps vim.cmd with error handling.
+---@param action string The command to run
+local function run_action(action)
+  local ok, err = pcall(vim.cmd, action)
+  if not ok then
+    vim.notify("[oh-my-vim] " .. tostring(err), vim.log.levels.WARN)
+  end
+end
+
 --- Build the dashboard buffer content.
 ---@return string[] lines
 ---@return table keymaps Keymaps to apply { key, action }
@@ -84,25 +93,23 @@ local function build_dashboard()
     table.insert(lines, line)
   end
 
-  -- Version + tagline
-  table.insert(lines, string.format("        v%s  —  A Neovim distribution for Windows", version))
+  -- Version
+  table.insert(lines, string.format("    v%s", version))
   table.insert(lines, "")
-  table.insert(lines, "  ─────────────────────────────────────────────────")
+  table.insert(lines, "  -------------------------------------------")
   table.insert(lines, "")
 
-  -- Keyboard shortcuts — two-column layout
+  -- Keyboard shortcuts
   table.insert(lines, "  QUICK ACTIONS")
   table.insert(lines, "")
 
   for _, sc in ipairs(shortcuts) do
-    local key_display = string.format("  [%s]", sc.key)
-    local label = string.format("%-18s %s", key_display, sc.label)
-    table.insert(lines, label)
+    table.insert(lines, string.format("    [%s]   %s", sc.key, sc.label))
     table.insert(keymaps, { key = sc.key, action = sc.action })
   end
 
   table.insert(lines, "")
-  table.insert(lines, "  ─────────────────────────────────────────────────")
+  table.insert(lines, "  -------------------------------------------")
   table.insert(lines, "")
 
   -- Recent files
@@ -121,9 +128,10 @@ local function build_dashboard()
   end
 
   -- Status bar
-  table.insert(lines, "  ─────────────────────────────────────────────────")
+  table.insert(lines, "  -------------------------------------------")
   table.insert(lines, "")
-  table.insert(lines, string.format("  Theme: %-24s Presets: %s", get_theme_status(), get_preset_status()))
+  table.insert(lines, string.format("  Theme: %-20s Presets: %s",
+    get_theme_status(), get_preset_status()))
 
   return lines, keymaps
 end
@@ -145,14 +153,15 @@ function M.open()
   -- Display in current window
   vim.api.nvim_win_set_buf(0, bufnr)
 
-  -- Hide cursor in dashboard
+  -- Hide cursor line in dashboard
   vim.opt_local.cursorline = false
 
-  -- Apply keymaps
-  for _, km in ipairs(keymaps) do
+  -- Apply keymaps with safe execution
+  for i, km in ipairs(keymaps) do
+    local label = shortcuts[i] and shortcuts[i].label or km.key
     vim.keymap.set("n", km.key, function()
-      vim.cmd(km.action)
-    end, { buffer = bufnr, nowait = true, desc = string.format("oh-my-vim: %s", km.key) })
+      run_action(km.action)
+    end, { buffer = bufnr, nowait = true, desc = "oh-my-vim: " .. label })
   end
 
   -- Close with q
@@ -168,20 +177,18 @@ function M.open()
     if key then
       for _, km in ipairs(keymaps) do
         if km.key == key then
-          vim.cmd(km.action)
+          run_action(km.action)
           break
         end
       end
     end
   end, { buffer = bufnr, nowait = true })
 
-  -- Center cursor on dashboard
-  local mid = math.floor(#lines / 2)
-  pcall(vim.api.nvim_win_set_cursor, 0, { mid, 0 })
+  -- Position cursor on first shortcut
+  pcall(vim.api.nvim_win_set_cursor, 0, { 12, 0 })
 end
 
 --- Setup autocommand to show dashboard when no arguments.
---- Used by commands, NOT by startup (startup calls open() directly).
 function M.setup_autocmd()
   local group = vim.api.nvim_create_augroup("OhMyVimDashboard", { clear = true })
 
