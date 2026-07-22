@@ -4,10 +4,11 @@
 local M = {}
 
 M.specs = {
-  -- blink.cmp: fast autocompletion
+  -- blink.cmp: fast autocompletion (pinned to v1 for Neovim 0.11 compat)
   {
     "saghen/blink.cmp",
     event = { "InsertEnter", "CmdlineEnter" },
+    version = "v1.*",
     dependencies = {
       -- Snippet engine
       {
@@ -26,14 +27,8 @@ M.specs = {
           require("luasnip.loaders.from_vscode").lazy_load()
         end,
       },
-      -- LSP completion source
-      "hrsh7th/cmp-nvim-lsp",
-      -- Buffer words source
-      "hrsh7th/cmp-buffer",
-      -- Path completion
-      "hrsh7th/cmp-path",
-      -- Snippet completion
-      "saadparwaiz1/cmp_luasnip",
+      -- Note: blink.cmp has built-in LSP, buffer, and path sources.
+      -- No cmp-* plugins needed.
     },
     opts = {
       snippets = {
@@ -78,7 +73,7 @@ M.specs = {
           auto_brackets = { enabled = true },
         },
         list = {
-          selection = "auto",
+          selection = { preselect = true, auto_insert = false },
         },
         documentation = {
           auto_show = true,
