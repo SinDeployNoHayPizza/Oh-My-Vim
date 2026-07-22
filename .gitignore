@@ -1,0 +1,34 @@
+# Neovim runtime data
+shada/
+swap/
+undo/
+sessions/
+
+# oh-my-vim user data
+.oh-my-vim/
+*.luac
+
+# Lazy.nvim
+lazy/
+lazy-lock.json
+
+# Lua bytecode
+luac.out
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Editor configs
+.vscode/
+.idea/
+*.code-workspace
+
+# Build artifacts
+*.log
+*.tmp
+*.bak
