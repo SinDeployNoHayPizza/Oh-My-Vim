@@ -37,7 +37,6 @@ M.options = {
   splitright = true,
 
   -- Completion
-  complete = "menu,menuone,noselect",
   pumheight = 10,
 
   -- Undo
