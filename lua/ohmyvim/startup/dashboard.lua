@@ -4,16 +4,15 @@
 
 local M = {}
 
---- oh-my-vim ASCII logo — plain ASCII, works on any terminal.
+--- oh-my-vim ASCII logo — clearly readable, works on any terminal.
 local logo = {
   "",
-  "     _   _                  __  __  ____  ",
-  "    | | | |  ___   _   _   |  \\/  ||  _ \\ ",
-  "    | |_| | / _ \\ | | | |  | |\\/| || | | |",
-  "    |  _  || (_) || |_| |  | |  | || |_| |",
-  "    |_| |_| \\___/  \\__,_|  |_|  |_||____/ ",
+  "   _   _   _  __ _  ___| |_ __ _| |__   ___ ",
+  "  | | | | | |/ _` |/ __| __/ _` | '_ \\ / _ \\",
+  "  | |_| | | | (_| | (__| || (_| | |_) |  __/",
+  "   \\__,_| |_|\\__,_|\\___|\\__\\__,_|_.__/ \\___|",
   "",
-  "    A Neovim distribution for Windows     ",
+  "       A Neovim distribution for Windows      ",
   "",
 }
 
