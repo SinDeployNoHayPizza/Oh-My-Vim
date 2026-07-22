@@ -1,31 +1,31 @@
 ---@class OhMyVimDashboard
 --- Dashboard with logo, keyboard shortcuts, recent files, and status info.
 --- Provides a landing screen when no file is opened.
-local notify = require("ohmyvim.utils.notify")
 local path = require("ohmyvim.utils.path")
 
 local M = {}
 
---- oh-my-vim ASCII logo.
+--- oh-my-vim ASCII logo — clean, modern, and readable at any font size.
 local logo = {
-  "  ╔══════════════════════════════════════════╗",
-  "  ║                                          ║",
-  "  ║        oh-my-vim v%s            ║",
-  "  ║    A Neovim distribution for Windows     ║",
-  "  ║                                          ║",
-  "  ╚══════════════════════════════════════════╝",
+  "                                                       ",
+  "  ░██████╗░██╗██╗░░░░░██╗░░░██╗███████╗██████╗░      ",
+  "  ██╔════╝░██║██║░░░░░╚██╗░██╔╝██╔════╝██╔══██╗      ",
+  "  ██║░░██╗░██║██║░░░░░░╚████╔╝░█████╗░░██████╔╝      ",
+  "  ██║░░╚██╗██║██║░░░░░░░╚██╔╝░░██╔══╝░░██╔══██╗      ",
+  "  ╚██████╔╝██║███████╗░░░██║░░░███████╗██║░░██║      ",
+  "  ░╚═════╝░╚═╝╚══════╝░░░╚═╝░░░╚══════╝╚═╝░░╚═╝      ",
+  "                                                       ",
 }
 
 --- Keyboard shortcut definitions.
 local shortcuts = {
-  { key = "f", label = "Find File",        action = "Telescope find_files" },
-  { key = "r", label = "Recent Files",     action = "Telescope oldfiles" },
-  { key = "n", label = "New File",         action = "enew" },
-  { key = "s", label = "Session Restore",  action = "lua require('ohmyvim.startup.sessions').open_picker()" },
-  { key = "c", label = "Configurator",     action = "OhMyVim" },
-  { key = "p", label = "Plugin Manager",   action = "Lazy" },
-  { key = "t", label = "Themes",           action = "OhMyVim themes" },
-  { key = "q", label = "Quit",             action = "qa" },
+  { key = "f", label = "Find File",       icon = "", action = "Telescope find_files" },
+  { key = "r", label = "Recent Files",     icon = "", action = "Telescope oldfiles" },
+  { key = "n", label = "New File",         icon = "", action = "enew" },
+  { key = "t", label = "Themes",           icon = "", action = "OhMyVim themes" },
+  { key = "s", label = "Session Restore",  icon = "", action = "lua require('ohmyvim.startup.sessions').open_picker()" },
+  { key = "c", label = "Configurator",     icon = "", action = "OhMyVim" },
+  { key = "p", label = "Plugin Manager",   icon = "", action = "Lazy" },
 }
 
 --- Get the version string.
@@ -40,15 +40,10 @@ end
 local function get_recent_files()
   local files = {}
   pcall(function()
-    local shada = vim.fn.stdpath("data") .. "/shada/main.shada"
-    if not vim.loop.fs_stat(shada) then
-      return
-    end
-    -- Use vim oldfiles as a simpler alternative
     local oldfiles = vim.v.oldfiles or {}
     local seen = {}
     for _, f in ipairs(oldfiles) do
-      if #files >= 10 then break end
+      if #files >= 5 then break end
       if not seen[f] and vim.loop.fs_stat(f) then
         table.insert(files, { name = vim.fn.fnamemodify(f, ":t"), path = f })
         seen[f] = true
@@ -86,27 +81,34 @@ local function build_dashboard()
 
   -- Logo
   for _, line in ipairs(logo) do
-    table.insert(lines, string.format(line, version))
+    table.insert(lines, line)
   end
 
+  -- Version + tagline
+  table.insert(lines, string.format("        v%s  —  A Neovim distribution for Windows", version))
+  table.insert(lines, "")
+  table.insert(lines, "  ─────────────────────────────────────────────────")
   table.insert(lines, "")
 
-  -- Keyboard shortcuts
-  table.insert(lines, "  Quick Actions:")
+  -- Keyboard shortcuts — two-column layout
+  table.insert(lines, "  QUICK ACTIONS")
   table.insert(lines, "")
 
   for _, sc in ipairs(shortcuts) do
-    local key_display = string.format("[%s]", sc.key)
-    table.insert(lines, string.format("    %-6s  %s", key_display, sc.label))
+    local key_display = string.format("  [%s]", sc.key)
+    local label = string.format("%-18s %s", key_display, sc.label)
+    table.insert(lines, label)
     table.insert(keymaps, { key = sc.key, action = sc.action })
   end
 
+  table.insert(lines, "")
+  table.insert(lines, "  ─────────────────────────────────────────────────")
   table.insert(lines, "")
 
   -- Recent files
   local recent = get_recent_files()
   if #recent > 0 then
-    table.insert(lines, "  Recent Files:")
+    table.insert(lines, "  RECENT FILES")
     table.insert(lines, "")
     for _, file in ipairs(recent) do
       local display = string.format("    %s", file.name)
@@ -118,11 +120,10 @@ local function build_dashboard()
     table.insert(lines, "")
   end
 
-  -- Status info
-  table.insert(lines, "  Status:")
+  -- Status bar
+  table.insert(lines, "  ─────────────────────────────────────────────────")
   table.insert(lines, "")
-  table.insert(lines, string.format("    Theme:   %s", get_theme_status()))
-  table.insert(lines, string.format("    Presets: %s", get_preset_status()))
+  table.insert(lines, string.format("  Theme: %-24s Presets: %s", get_theme_status(), get_preset_status()))
 
   return lines, keymaps
 end
@@ -144,14 +145,13 @@ function M.open()
   -- Display in current window
   vim.api.nvim_win_set_buf(0, bufnr)
 
+  -- Hide cursor in dashboard
+  vim.opt_local.cursorline = false
+
   -- Apply keymaps
   for _, km in ipairs(keymaps) do
     vim.keymap.set("n", km.key, function()
-      if km.action:match("^lua ") then
-        vim.cmd(km.action)
-      else
-        vim.cmd(km.action)
-      end
+      vim.cmd(km.action)
     end, { buffer = bufnr, nowait = true, desc = string.format("oh-my-vim: %s", km.key) })
   end
 
@@ -164,34 +164,30 @@ function M.open()
   vim.keymap.set("n", "<2-LeftMouse>", function()
     local row = vim.api.nvim_win_get_cursor(0)[1]
     local line = lines[row] or ""
-    -- Parse the line for a key binding
     local key = line:match("%[(.)%]")
     if key then
       for _, km in ipairs(keymaps) do
         if km.key == key then
-          if km.action:match("^lua ") then
-            vim.cmd(km.action)
-          else
-            vim.cmd(km.action)
-          end
+          vim.cmd(km.action)
           break
         end
       end
     end
   end, { buffer = bufnr, nowait = true })
 
-  -- Set cursor to first shortcut line
-  vim.api.nvim_win_set_cursor(0, { 10, 0 })
+  -- Center cursor on dashboard
+  local mid = math.floor(#lines / 2)
+  pcall(vim.api.nvim_win_set_cursor, 0, { mid, 0 })
 end
 
 --- Setup autocommand to show dashboard when no arguments.
+--- Used by commands, NOT by startup (startup calls open() directly).
 function M.setup_autocmd()
   local group = vim.api.nvim_create_augroup("OhMyVimDashboard", { clear = true })
 
   vim.api.nvim_create_autocmd("VimEnter", {
     group = group,
     callback = function()
-      -- Only show dashboard if no files were opened
       local opened_args = vim.fn.argv()
       if #opened_args == 0 and vim.bo.filetype ~= "ohmyvim-dashboard" then
         M.open()

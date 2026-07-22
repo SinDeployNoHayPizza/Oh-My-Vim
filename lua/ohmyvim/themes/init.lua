@@ -46,6 +46,15 @@ function M.compile(definition)
   return highlights
 end
 
+--- Reset all highlights before applying a new theme.
+--- Without this, old highlight groups bleed through.
+local function reset_highlights()
+  vim.cmd("highlight clear")
+  if vim.fn.exists("syntax_on") == 1 then
+    vim.cmd("syntax reset")
+  end
+end
+
 --- Apply compiled highlight groups to Neovim.
 ---@param highlights table Flat table of highlight group definitions
 function M.apply_highlights(highlights)
@@ -73,9 +82,14 @@ function M.apply(name)
 
   local highlights
 
+  -- Reset highlights before applying any theme (cached or fresh)
+  reset_highlights()
+
   -- Try cache first (skip cache validation — always compile fresh for reliability)
   highlights = cache.read(name)
   if highlights and next(highlights) then
+    -- Set vim.g colorscheme name (plugins check this)
+    vim.g.colors_name = name
     M.apply_highlights(highlights)
     _current_theme = name
     notify.info(string.format("Applied theme (cached): %s", name))
@@ -90,13 +104,7 @@ function M.apply(name)
 
   -- Apply highlights
   if next(highlights) then
-    -- Reset all highlights first
-    vim.cmd("highlight clear")
-    if vim.fn.exists("syntax_on") == 1 then
-      vim.cmd("syntax reset")
-    end
-
-    -- Set vim.g colorscheme name
+    -- Set vim.g colorscheme name (plugins check this)
     vim.g.colors_name = name
 
     M.apply_highlights(highlights)

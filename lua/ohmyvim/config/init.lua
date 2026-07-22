@@ -94,6 +94,25 @@ function M.serialize(value, indent)
   return '"<unknown>"'
 end
 
+--- Append serialized value lines to a lines table.
+--- Splits multi-line serialize() output so each line is a separate array entry.
+--- This avoids NUL-byte corruption when vim.fn.writefile writes embedded \n on Windows.
+---@param lines string[] Output lines array (mutated)
+---@param prefix string Left-hand side, e.g. "M.theme"
+---@param value any The Lua value to serialize
+local function append_serialized(lines, prefix, value)
+  local serialized = M.serialize(value)
+  local first = true
+  for line in serialized:gmatch("([^\n]*)\n?") do
+    if first then
+      table.insert(lines, prefix .. " = " .. line)
+      first = false
+    else
+      table.insert(lines, line)
+    end
+  end
+end
+
 --- Write config to disk as a human-readable Lua file.
 ---@param cfg table The config to save
 ---@return boolean success
@@ -115,7 +134,7 @@ local function write_config(cfg)
   for _, field in ipairs(field_order) do
     local value = cfg[field]
     if value ~= nil then
-      table.insert(lines, string.format("M.%s = %s", field, M.serialize(value)))
+      append_serialized(lines, "M." .. field, value)
       table.insert(lines, "")
     end
   end
@@ -130,7 +149,7 @@ local function write_config(cfg)
       end
     end
     if not found then
-      table.insert(lines, string.format("M.%s = %s", key, M.serialize(value)))
+      append_serialized(lines, "M." .. key, value)
       table.insert(lines, "")
     end
   end

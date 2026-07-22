@@ -25,10 +25,16 @@ local function apply_theme()
 end
 
 --- Initialize the dashboard on startup.
+--- NOTE: VimEnter has already fired by the time this runs (after/plugin).
+--- We open directly instead of registering another VimEnter handler.
 local function init_dashboard()
   local ok_dashboard, dashboard = pcall(require, "ohmyvim.startup.dashboard")
-  if ok_dashboard then
-    dashboard.setup_autocmd()
+  if not ok_dashboard then return end
+
+  -- Only show dashboard if no files were opened via CLI args
+  local opened_args = vim.fn.argv()
+  if #opened_args == 0 then
+    dashboard.open()
   end
 end
 
