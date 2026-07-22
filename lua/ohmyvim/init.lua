@@ -147,7 +147,20 @@ local function apply_autocmds()
 end
 
 --- Register oh-my-vim commands.
+--- Delegates to the TUI configurator for interactive commands,
+--- falls back to CLI for non-interactive ones.
 local function register_commands()
+  -- The configurator module registers the full :OhMyVim command with
+  -- TUI routing (themes, plugins, presets, settings, export, help).
+  -- We attempt to load it here; if unavailable, a minimal stub is used.
+  local configurator_ok, configurator = pcall(require, "ohmyvim.configurator")
+
+  if configurator_ok then
+    configurator.register_command()
+    return
+  end
+
+  -- Fallback: CLI-only command without TUI configurator
   vim.api.nvim_create_user_command("OhMyVim", function(opts)
     local args = vim.split(opts.args, "%s+")
     local subcmd = args[1]
@@ -226,11 +239,15 @@ local function register_commands()
     elseif subcmd == "help" or subcmd == "" then
       vim.notify(
         "[oh-my-vim] Commands:\n"
-          .. "  :OhMyVim              — Open configurator (when TUI is ready)\n"
+          .. "  :OhMyVim              — Open configurator\n"
           .. "  :OhMyVim version      — Show version\n"
           .. "  :OhMyVim config       — Show config path\n"
           .. "  :OhMyVim preset       — Preset management\n"
           .. "  :OhMyVim reset        — Reset config to defaults\n"
+          .. "  :OhMyVim themes       — Browse themes\n"
+          .. "  :OhMyVim plugins      — Manage plugins\n"
+          .. "  :OhMyVim settings     — Edit settings\n"
+          .. "  :OhMyVim export       — Export/Import config\n"
           .. "  :OhMyVim help         — Show this help",
         vim.log.levels.INFO
       )
@@ -243,7 +260,7 @@ local function register_commands()
   end, {
     nargs = "*",
     complete = function()
-      return { "version", "config", "preset", "reset", "help" }
+      return { "version", "config", "preset", "reset", "themes", "plugins", "settings", "export", "help" }
     end,
     desc = "oh-my-vim configuration interface",
   })
@@ -284,10 +301,24 @@ function M.setup(opts)
   -- Check first-run state
   local state = require("ohmyvim.config.state")
   if state.is_first_run() then
-    vim.notify(
-      "[oh-my-vim] First run detected! Run :OhMyVim to configure.",
-      vim.log.levels.INFO
-    )
+    -- Auto-run the wizard on first launch
+    vim.defer_fn(function()
+      local wizard_ok, wizard = pcall(require, "ohmyvim.startup.wizard")
+      if wizard_ok and wizard.should_run() then
+        wizard.run()
+      end
+    end, 100)
+  end
+
+  -- Setup startup screens (dashboard, session management)
+  local dashboard_ok, dashboard = pcall(require, "ohmyvim.startup.dashboard")
+  if dashboard_ok then
+    dashboard.setup_autocmd()
+  end
+
+  local sessions_ok, sessions = pcall(require, "ohmyvim.startup.sessions")
+  if sessions_ok then
+    sessions.setup_autocmd()
   end
 end
 
