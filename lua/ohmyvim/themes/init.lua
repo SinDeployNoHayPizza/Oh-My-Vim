@@ -73,32 +73,19 @@ function M.apply(name)
 
   local highlights
 
-  -- Try cache first
-  local source_path = nil
-  -- Check built-in source path
-  for _, builtin in ipairs(registry.builtin) do
-    if builtin == name then
-      local ok, mod = pcall(require, "ohmyvim.themes." .. name)
-      if ok and mod then
-        source_path = debug.getinfo(mod).source
-        if source_path then
-          source_path = source_path:gsub("^@", "")
-        end
-      end
-      break
-    end
+  -- Try cache first (skip cache validation — always compile fresh for reliability)
+  highlights = cache.read(name)
+  if highlights and next(highlights) then
+    M.apply_highlights(highlights)
+    _current_theme = name
+    notify.info(string.format("Applied theme (cached): %s", name))
+    return true
   end
 
-  if cache.is_valid(name, source_path) then
-    highlights = cache.read(name)
-  end
-
-  -- Compile if cache miss
-  if not highlights then
-    highlights = M.compile(definition)
-    if next(highlights) then
-      cache.write(name, highlights)
-    end
+  -- Compile fresh
+  highlights = M.compile(definition)
+  if next(highlights) then
+    cache.write(name, highlights)
   end
 
   -- Apply highlights
