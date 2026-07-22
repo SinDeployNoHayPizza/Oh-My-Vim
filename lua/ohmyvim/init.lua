@@ -293,6 +293,11 @@ function M.setup(opts)
   -- Bootstrap lazy.nvim (plugins will be loaded by lazy.nvim)
   if not opts.skip_plugins then
     bootstrap_lazy()
+    -- Initialize lazy.nvim with plugin specs
+    local plugins_ok, plugins = pcall(require, "ohmyvim.plugins")
+    if plugins_ok then
+      plugins.setup()
+    end
   end
 
   -- Activate presets from config (hooks into LazyDone for plugin config)

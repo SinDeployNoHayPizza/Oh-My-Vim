@@ -1,47 +1,41 @@
 ---@class OhMyVimPlugins.Treesitter
---- Treesitter configuration: syntax highlighting, incremental selection, playground.
+--- Treesitter configuration: syntax highlighting, text objects, incremental selection.
+--- Compatible with nvim-treesitter v1.0+ (removed configs module).
 local M = {}
 
+local parsers = {
+  "bash",
+  "c",
+  "html",
+  "javascript",
+  "json",
+  "lua",
+  "luadoc",
+  "markdown",
+  "markdown_inline",
+  "python",
+  "regex",
+  "tsx",
+  "typescript",
+  "vim",
+  "vimdoc",
+  "yaml",
+}
+
 M.specs = {
-  -- Treesitter: syntax highlighting, text objects, incremental selection
+  -- Treesitter: syntax highlighting, incremental selection
   {
     "nvim-treesitter/nvim-treesitter",
     build = ":TSUpdate",
     event = { "BufReadPost", "BufNewFile" },
     dependencies = {
       "nvim-treesitter/nvim-treesitter-textobjects",
-      "RRethy/nvim-treesitter-textsubjects",
     },
     opts = {
-      ensure_installed = {
-        "bash",
-        "c",
-        "html",
-        "javascript",
-        "jsdoc",
-        "json",
-        "lua",
-        "luadoc",
-        "luap",
-        "markdown",
-        "markdown_inline",
-        "python",
-        "query",
-        "regex",
-        "tsx",
-        "typescript",
-        "vim",
-        "vimdoc",
-        "yaml",
-      },
+      ensure_installed = parsers,
       auto_install = true,
-      highlight = {
-        enable = true,
-        use_languagetree = true,
-      },
-      indent = {
-        enable = true,
-      },
+      highlight = { enable = true },
+      indent = { enable = true },
       incremental_selection = {
         enable = true,
         keymaps = {
@@ -51,70 +45,91 @@ M.specs = {
           node_decremental = "<BS>",
         },
       },
-      textobjects = {
-        select = {
-          enable = true,
-          lookahead = true,
-          keymaps = {
-            ["af"] = "@function.outer",
-            ["if"] = "@function.inner",
-            ["ac"] = "@class.outer",
-            ["ic"] = "@class.inner",
-          },
-        },
-        move = {
-          enable = true,
-          set_jumps = true,
-          goto_next_start = {
-            ["]f"] = "@function.outer",
-            ["]c"] = "@class.outer",
-          },
-          goto_next_end = {
-            ["]F"] = "@function.outer",
-            ["]C"] = "@class.outer",
-          },
-          goto_previous_start = {
-            ["[f"] = "@function.outer",
-            ["[c"] = "@class.outer",
-          },
-          goto_previous_end = {
-            ["[F"] = "@function.outer",
-            ["[C"] = "@class.outer",
-          },
-        },
-        swap = {
-          enable = true,
-          swap_next = {
-            ["<leader>xp"] = "@parameter.inner",
-          },
-          swap_previous = {
-            ["<leader>xP"] = "@parameter.inner",
-          },
+    },
+    config = function(_, opts)
+      -- nvim-treesitter v1.0+ removed the configs module.
+      -- Use pcall for backwards compatibility.
+      local ok, configs = pcall(require, "nvim-treesitter.configs")
+      if ok then
+        configs.setup(opts)
+      else
+        -- New API: require("nvim-treesitter").setup + manual autocmds
+        local ts_ok, ts = pcall(require, "nvim-treesitter")
+        if ts_ok and ts.setup then
+          ts.setup({
+            ensure_installed = opts.ensure_installed,
+            auto_install = opts.auto_install,
+          })
+        end
+        -- Enable highlighting and indent via Neovim built-ins
+        vim.api.nvim_create_autocmd("FileType", {
+          group = vim.api.nvim_create_augroup("OhMyVimTreesitter", { clear = true }),
+          pattern = "*",
+          callback = function()
+            pcall(vim.treesitter.start)
+            pcall(function()
+              vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end)
+          end,
+          desc = "oh-my-vim: enable treesitter highlight + indent",
+        })
+      end
+    end,
+  },
+
+  -- Text objects: function/class selection and movement
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    event = { "BufReadPost", "BufNewFile" },
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+    },
+    opts = {
+      select = {
+        enable = true,
+        lookahead = true,
+        keymaps = {
+          ["af"] = "@function.outer",
+          ["if"] = "@function.inner",
+          ["ac"] = "@class.outer",
+          ["ic"] = "@class.inner",
         },
       },
-      textsubjects = {
+      move = {
         enable = true,
-        prev_selection = ",",
-        keymaps = {
-          ["<CR>"] = "textsubjects-smart",
-          ["<BS>"] = "textsubjects-container-outer",
+        set_jumps = true,
+        goto_next_start = {
+          ["]f"] = "@function.outer",
+          ["]c"] = "@class.outer",
+        },
+        goto_next_end = {
+          ["]F"] = "@function.outer",
+          ["]C"] = "@class.outer",
+        },
+        goto_previous_start = {
+          ["[f"] = "@function.outer",
+          ["[c"] = "@class.outer",
+        },
+        goto_previous_end = {
+          ["[F"] = "@function.outer",
+          ["[C"] = "@class.outer",
+        },
+      },
+      swap = {
+        enable = true,
+        swap_next = {
+          ["<leader>xp"] = "@parameter.inner",
+        },
+        swap_previous = {
+          ["<leader>xP"] = "@parameter.inner",
         },
       },
     },
     config = function(_, opts)
-      require("nvim-treesitter.configs").setup(opts)
-    end,
-  },
-
-  -- Treesitter playground: inspect syntax tree
-  {
-    "nvim-treesitter/playground",
-    cmd = { "TSPlaygroundToggle", "TSHighlightCapturesUnderCursor" },
-    dependencies = {
-      "nvim-treesitter/nvim-treesitter",
-    },
-    config = function()
-      -- No special config needed
+      local ok, textobjects = pcall(require, "nvim-treesitter-textobjects")
+      if ok then
+        textobjects.setup(opts)
+      end
     end,
   },
 }

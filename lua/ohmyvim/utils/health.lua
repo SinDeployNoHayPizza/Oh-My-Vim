@@ -137,21 +137,7 @@ local function check_theme_cache()
   -- Check cache
   local ok_cache, cache = pcall(require, "ohmyvim.themes.cache")
   if ok_cache then
-    local source_path = nil
-    for _, builtin in ipairs(registry.builtin) do
-      if builtin == theme_name then
-        local ok_mod, mod = pcall(require, "ohmyvim.themes." .. theme_name)
-        if ok_mod and mod then
-          source_path = debug.getinfo(mod).source
-          if source_path then
-            source_path = source_path:gsub("^@", "")
-          end
-        end
-        break
-      end
-    end
-
-    if cache.is_valid(theme_name, source_path) then
+    if cache.is_valid(theme_name) then
       report("theme", "ok", string.format("Theme '%s' cache is valid", theme_name))
     else
       report("theme", "warn", string.format(
